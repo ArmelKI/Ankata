@@ -14,6 +14,7 @@ class TripSearchResultsScreen extends ConsumerStatefulWidget {
   final String destinationCity;
   final String departureDate;
   final int passengers;
+  final String actionLabel;
 
   const TripSearchResultsScreen({
     Key? key,
@@ -21,6 +22,7 @@ class TripSearchResultsScreen extends ConsumerStatefulWidget {
     required this.destinationCity,
     required this.departureDate,
     this.passengers = 1,
+    this.actionLabel = 'Réserver',
   }) : super(key: key);
 
   @override
@@ -251,7 +253,9 @@ class _TripSearchResultsScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${widget.originCity} → ${widget.destinationCity}',
+              '${widget.originCity} - ${widget.destinationCity}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style:
                   AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.w600),
             ),
@@ -779,7 +783,7 @@ class _TripSearchResultsScreenState
                       vertical: AppSpacing.sm,
                     ),
                   ),
-                  child: const Text('Réserver'),
+                  child: Text(widget.actionLabel),
                 ),
               ],
             ),

@@ -11,6 +11,7 @@ import 'demo/demo_api.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_providers.dart';
 import 'screens/trips/trip_search_results_screen.dart';
+import 'widgets/seat_selection_widget.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,6 +45,7 @@ class _DemoAnkataState extends State<DemoAnkata> {
             destinationCity: reversed ? demoOrigin : demoDestination,
             departureDate: DateFormat('yyyy-MM-dd')
                 .format(DateTime.now().add(const Duration(days: 1))),
+            actionLabel: 'Choisir ce départ',
           );
         },
       ),
@@ -53,7 +55,7 @@ class _DemoAnkataState extends State<DemoAnkata> {
         builder: (context, state) {
           final selection = state.extra as Map<String, dynamic>;
           final trip = selection['trip'] as Map<String, dynamic>;
-          return _DemoReceipt(trip: trip);
+          return _DemoSeatSelection(trip: trip);
         },
       ),
     ],
@@ -126,7 +128,7 @@ class _DemoHomeState extends State<_DemoHome> {
                     style: Theme.of(context).textTheme.headlineMedium),
                 const SizedBox(height: 8),
                 const Text('Comparez deux départs et générez un récapitulatif '
-                    'd’essai. Le service fonctionne avec des compagnies fictives.'),
+                    'avec votre siège. Les compagnies et les tarifs sont fictifs.'),
                 const SizedBox(height: 20),
                 SegmentedButton<bool>(
                   segments: const [
@@ -140,8 +142,8 @@ class _DemoHomeState extends State<_DemoHome> {
                 ),
                 const SizedBox(height: 15),
                 Text(_return
-                    ? '$demoDestination → $demoOrigin'
-                    : '$demoOrigin → $demoDestination'),
+                    ? '$demoDestination - $demoOrigin'
+                    : '$demoOrigin - $demoDestination'),
                 const SizedBox(height: 10),
                 FilledButton(
                   onPressed: () =>
@@ -157,15 +159,34 @@ class _DemoHomeState extends State<_DemoHome> {
   }
 }
 
-class _DemoReceipt extends StatelessWidget {
+class _DemoSeatSelection extends StatefulWidget {
   final Map<String, dynamic> trip;
-  const _DemoReceipt({required this.trip});
+  const _DemoSeatSelection({required this.trip});
+
+  @override
+  State<_DemoSeatSelection> createState() => _DemoSeatSelectionState();
+}
+
+class _DemoSeatSelectionState extends State<_DemoSeatSelection> {
+  static const _seatCount = 28;
+  List<String> _selection = [];
+  bool _confirmed = false;
+
+  List<String> get _occupiedSeats {
+    final available =
+        (widget.trip['availableSeats'] as int).clamp(0, _seatCount).toInt();
+    return List.generate(_seatCount - available, (index) {
+      final seat = (index * 9) % _seatCount;
+      return '${String.fromCharCode(65 + seat ~/ 4)}${seat % 4 + 1}';
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Récapitulatif')),
-      body: Center(
+      appBar: AppBar(title: Text(_confirmed ? 'Récapitulatif' : 'Votre place')),
+      body: Align(
+        alignment: Alignment.topCenter,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -173,19 +194,45 @@ class _DemoReceipt extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Sélection de démonstration',
+                Text(
+                    _confirmed
+                        ? 'Sélection de démonstration'
+                        : 'Choisir un siège',
                     style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 16),
-                Text('${trip['from']} → ${trip['to']}'),
-                Text('${trip['company']} · ${trip['departure']}'),
-                Text('${trip['price']} FCFA fictifs'),
+                Text('${widget.trip['from']} - ${widget.trip['to']}'),
+                Text('${widget.trip['company']} · ${widget.trip['departure']}'),
+                Text('${widget.trip['price']} FCFA fictifs'),
                 const SizedBox(height: 16),
-                const Text('Aucun billet ni paiement n’a été créé.'),
-                const SizedBox(height: 15),
-                FilledButton(
-                  onPressed: () => context.go('/home'),
-                  child: const Text('Essayer un autre trajet'),
-                ),
+                if (_confirmed) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text('Siège ${_selection.single} · essai terminé'),
+                  ),
+                  const Text('Aucun billet ni paiement n’a été créé.'),
+                  const SizedBox(height: 15),
+                  FilledButton(
+                    onPressed: () => context.go('/home'),
+                    child: const Text('Essayer un autre trajet'),
+                  ),
+                ] else ...[
+                  SeatSelectionWidget(
+                    selectedSeats: _selection,
+                    maxSeats: 1,
+                    totalSeats: _seatCount,
+                    showAisle: true,
+                    occupiedSeats: _occupiedSeats,
+                    onSeatsSelected: (seats) {
+                      setState(() => _selection = List.of(seats));
+                    },
+                  ),
+                  FilledButton(
+                    onPressed: _selection.isEmpty
+                        ? null
+                        : () => setState(() => _confirmed = true),
+                    child: const Text('Voir le récapitulatif'),
+                  ),
+                ],
               ],
             ),
           ),
