@@ -117,6 +117,18 @@ flutter run -d android
 flutter run -d chrome
 ```
 
+## Démo web isolée
+
+Le point d’entrée `mobile/lib/demo_main.dart` réemploie le véritable écran Flutter de résultats. Il propose les deux sens entre Ouagadougou et Bobo-Dioulasso puis un récapitulatif fictif. Il utilise un jeu local de deux compagnies, avec des horaires, des prix et des places inventés.
+
+```bash
+cd mobile
+flutter test test/unit/demo_api_test.dart
+python3 tool/build_portfolio_demo.py ../portfolio-demo-output --base /ankata/
+```
+
+Servir le dossier généré sous le préfixe indiqué dans `--base`. Le script compile un projet Flutter avec les seules dépendances du parcours de démo. L’API simulée intercepte toutes les requêtes. Les paiements, comptes et réservations du produit ne sont jamais appelés. Les polices et le moteur Web sont servis avec la démo.
+
 ## API Documentation
 
 ### Authentication Endpoints
